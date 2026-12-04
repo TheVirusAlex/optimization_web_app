@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+
+    <style>
+        .wrap{
+            width: 400px;
+            height: 50px;
+        }
+
+        .bar{
+            width: 0%;
+            height: 100%;
+            background-color: tomato;
+        }
+    </style>
+    <button id="start">Запустить</button>
+    <div class="wrap">
+        <div class="bar" id="bar">
+            0%
+        </div>
+    </div>
+    <p id="status">Ожидайте...</p>
+
+    <script>
+        const API = 'newapi.php'; //путь к файлу
+        const APItwo = 'worker.php'; //путь к файлу
+        const bar = document.getElementById("bar");
+        const status = document.getElementById("status");
+        var test = null;
+
+        //Что произойдет при нажатии на кнопку
+
+        document.getElementById("start").onclick = async() => {
+            bar.style.width = '0%';
+            bar.textContent = '0%';
+            status.textContent = "Работаю...";
+
+            //Сброс прогресса перед стартом
+
+            const res = await fetch(`${API}?action=start`);
+            const data = await res.json();
+
+
+            longPoll(data.taskId, 0);
+
+           
+
+        }
+
+
+        async function longPoll(taskId, lastUpdated){
+
+            
+            try{
+                const res = await fetch(`${API}?action=pool&&taskId=${taskId}&&last=${lastUpdated}`);
+
+
+                const data = await res.json();
+
+                //Обновляем UI
+                bar.style.width = data.progress + '%';
+                bar.textContent = data.progress + '%';
+                status.textContent = data.message;
+
+                if(data.status === 'completed'){
+                    status.textContent = 'Gotovo';
+                    test = null;
+                    return;
+                }
+
+
+                longPoll(taskId, data.updated);
+
+                if(test == null)
+                    test = fetch(`${APItwo}?taskId=${taskId}`);
+
+            }catch(e){
+
+                status.textContent = "переподключение";
+                setTimeout(()=> longPoll(taskId, lastUpdated), 1000);
+
+                
+            }
+        }
+    </script>
+</body>
+</html>

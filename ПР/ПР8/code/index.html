@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+
+    <h1>Уведомление</h1>
+    <div id="status" class="disconected">Подключение...</div>
+    <div id="notification"></div>
+
+    <script>
+        const statusEl = document.getElementById("status");
+        const notificationEl = document.getElementById("notification");
+
+        function connect(){
+            const evySourc = new EventSource('sse.php');
+
+            evySourc.onopen = () => {
+                statusEl.textContent = "Подключено";
+                statusEl.className = "connected";
+            };
+
+            evySourc.onerror = () => {
+                statusEl.textContent = "Соединение разорвано";
+                statusEl.className = "disconected";
+            };
+
+            evySourc.addEventListener("notification", (e) => {
+                   console.log("test");
+                   console.log(e.data);
+                const dat = JSON.parse(e.data);
+                addNotification(dat);
+    
+            });
+
+
+   
+
+        }
+
+        function addNotification(data){
+            const div = document.createElement("div");
+
+            div.className = "notification" + data.type;
+            div.innerHTML = `
+                <div class="title">${data.title}</div>
+                <div class="message">${data.message}</div>
+                <div class="time">${data.time}</div>
+            `;
+
+            notificationEl.prepend(div);
+
+            //Ограничения количества
+
+            while(notificationEl.children.length > 15){
+                notificationEl.lastChild.remove();
+            };
+        }
+
+        connect();
+    </script>
+
+
+</body>
+</html>
